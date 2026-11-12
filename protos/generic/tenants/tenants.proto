@@ -16,6 +16,8 @@ service GatewayService {
   // reachable/migrated for this product -- used by an admin console's
   // on-demand namespace health check, not by any regular request path.
   rpc GetNamespaceHealth(GetTenantStatusRequest) returns (GetNamespaceHealthResponse);
+  // GetNamespaceActivity forwards to this product's AppTenantsService.GetTenantActivity.
+  rpc GetNamespaceActivity(GetTenantActivityRequest) returns (GetTenantActivityResponse);
 }
 
 message AddNamespaceTenantResponse {
@@ -55,4 +57,30 @@ service AppTenantsService {
   // deliberately excluded from tenantReadinessMiddleware (see app.go) since
   // its whole purpose is to report readiness, including when it's false.
   rpc GetTenantStatus(GetTenantStatusRequest) returns (GetTenantStatusResponse);
+  // GetTenantActivity counts the tenant's usage of this product (console namespace groups).
+  rpc GetTenantActivity(GetTenantActivityRequest) returns (GetTenantActivityResponse);
+}
+
+// GetTenantActivityRequest asks one product how much a tenant actually uses
+// it -- the admin console's namespace groups page ("does lota grow these
+// businesses"). days is the comparison window (current vs previous), weeks
+// the length of the weekly series.
+message GetTenantActivityRequest {
+  string namespace = 1; // Namespace slug
+  int32 days = 2;
+  int32 weeks = 3;
+}
+
+message ActivityMetric {
+  string key = 1;               // stable metric key, e.g. "orders", "revenue"
+  int64 total = 2;              // all time
+  int64 current = 3;            // last `days` days
+  int64 previous = 4;           // the `days` before that
+  repeated int64 weekly = 5;    // `weeks` weekly buckets, oldest first
+  string error = 6;             // this metric could not be read
+}
+
+message GetTenantActivityResponse {
+  repeated ActivityMetric metrics = 1;
+  string error = 2;             // the whole call failed (gateway side)
 }
