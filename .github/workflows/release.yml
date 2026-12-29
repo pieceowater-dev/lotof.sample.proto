@@ -5,9 +5,15 @@ on:
     branches:
       - main
 
+# The workflow token reads the repository; only the tag job may push (a tag).
+permissions:
+  contents: read
+
 jobs:
   tag:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout code
